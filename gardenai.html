@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GardenAI — Il tuo giardiniere virtuale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@300;400;500;600&family=Instrument+Serif&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { font-size: 16px; }
+  body { font-family: 'Instrument Sans', 'Helvetica Neue', sans-serif; background: #f8f8f6; color: #1a1a18; min-height: 100vh; }
+  .serif { font-family: 'Instrument Serif', Georgia, serif; }
+  ::-webkit-scrollbar { width: 0; }
+
+  /* layout */
+  #app { max-width: 430px; margin: 0 auto; min-height: 100vh; position: relative; }
+
+  /* topbar */
+  #topbar { background: #fff; border-bottom: 1px solid #ebebea; padding: 16px 20px 0; position: sticky; top: 0; z-index: 40; }
+  #logo-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  #logo h1 { font-family: 'Instrument Serif', Georgia, serif; font-size: 20px; color: #1a1a18; letter-spacing: -.3px; font-weight: 400; }
+  #logo h1 span { color: #22c55e; }
+  #logo p { font-size: 10.5px; color: #b8b6ae; letter-spacing: .8px; text-transform: uppercase; margin-top: 1px; }
+  #ai-badge { font-size: 11.5px; color: #22c55e; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+  #ai-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px #dcfce7; display: inline-block; }
+
+  /* banner */
+  #banner { margin: 0 0 10px; padding: 9px 13px; border-radius: 10px; display: flex; justify-content: space-between; align-items: center; }
+  #banner.urgent { background: #fef2f2; border: 1px solid #fecaca; }
+  #banner.soon   { background: #fffbeb; border: 1px solid #fde68a; }
+  #banner span   { font-size: 12px; }
+  #banner.urgent span { color: #b91c1c; }
+  #banner.soon   span { color: #92400e; }
+  #banner button { background: none; border: none; color: #c8c6be; cursor: pointer; font-size: 17px; line-height: 1; }
+
+  /* tabs */
+  #tabs { display: flex; }
+  .tab-btn { flex: 1; padding: 9px 0 12px; background: none; border: none; border-bottom: 2.5px solid transparent; color: #a8a6a0; font-size: 11.5px; font-weight: 400; cursor: pointer; font-family: 'Instrument Sans', sans-serif; transition: all .18s; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tab-btn.active { color: #22c55e; border-bottom-color: #22c55e; font-weight: 600; }
+  .tab-btn .tab-icon { font-size: 17px; }
+
+  /* main content */
+  #content { padding: 20px 18px 96px; }
+
+  /* cards */
+  .card { background: #fff; border-radius: 18px; border: 1px solid #ebebea; padding: 16px 17px; margin-bottom: 11px; box-shadow: 0 1px 4px rgba(0,0,0,.04); }
+  .card.urgent-left { border-left: 3px solid #ef4444; }
+  .card.soon-left   { border-left: 3px solid #f97316; }
+  .card.near-left   { border-left: 3px solid #eab308; }
+  .card.ok-left     { border-left: 3px solid #22c55e; }
+  .card-inner { display: flex; align-items: center; gap: 13px; }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-size: 15.5px; font-weight: 600; color: #1a1a18; }
+  .card-sub  { font-size: 11px; color: #b8b6ae; margin-top: 2px; }
+  .card-top  { display: flex; justify-content: space-between; }
+
+  /* water bar */
+  .wbar-row { display: flex; justify-content: space-between; margin-bottom: 4px; margin-top: 10px; }
+  .wbar-label { font-size: 11px; color: #b8b6ae; }
+  .wbar-days  { font-size: 11px; font-weight: 700; }
+  .wbar-track { height: 4px; border-radius: 2px; background: #f2f2ef; overflow: hidden; }
+  .wbar-fill  { height: 100%; border-radius: 2px; transition: width .5s ease; }
+
+  /* buttons */
+  .btn { font-family: 'Instrument Sans', sans-serif; cursor: pointer; border: none; transition: all .15s; }
+  .btn-water { margin-top: 12px; width: 100%; padding: 10px; background: #f8f8f6; border: 1.5px solid #ebebea; border-radius: 11px; color: #4a4946; font-size: 13px; font-weight: 500; }
+  .btn-water:hover { background: #f0fdf4; border-color: #bbf7d0; }
+  .btn-primary { width: 100%; padding: 13px; background: #1a1a18; border-radius: 12px; color: #fff; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .btn-primary:disabled { background: #f2f2ef; color: #b8b6ae; cursor: default; }
+  .btn-secondary { flex: 1; padding: 13px; background: #f8f8f6; border: 1.5px solid #ebebea; border-radius: 12px; color: #6c6a64; font-size: 13px; font-weight: 500; }
+  .btn-remove { background: none; border: none; color: #ddddd6; font-size: 20px; line-height: 1; padding: 0 0 0 8px; cursor: pointer; }
+
+  /* input */
+  .inp { width: 100%; padding: 13px 15px; background: #f8f8f6; border: 1.5px solid #ebebea; border-radius: 13px; font-size: 14px; font-family: 'Instrument Sans', sans-serif; color: #1a1a18; outline: none; transition: border-color .15s, box-shadow .15s; }
+  .inp:focus { border-color: #22c55e; box-shadow: 0 0 0 3px #f0fdf4; }
+  textarea.inp { resize: none; }
+
+  /* section header */
+  .sec-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 22px; color: #1a1a18; letter-spacing: -.4px; font-weight: 400; }
+  .sec-sub   { font-size: 13px; color: #a8a6a0; margin-top: 4px; margin-bottom: 20px; }
+
+  /* diagnose chips */
+  .chip { padding: 5px 13px; border-radius: 20px; background: #f8f8f6; border: 1.5px solid #ebebea; color: #6c6a64; font-size: 12px; cursor: pointer; font-family: 'Instrument Sans', sans-serif; transition: all .14s; }
+  .chip.active { background: #f0fdf4; border-color: #22c55e; color: #16a34a; font-weight: 600; }
+  .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* diag result boxes */
+  .diag-box { border-radius: 11px; padding: 11px 13px; margin-bottom: 7px; }
+  .diag-box-label { font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; margin-bottom: 3px; }
+  .diag-box-text  { font-size: 13px; color: #1a1a18; line-height: 1.6; }
+  .severity-badge { font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+
+  /* SHEET overlay */
+  #sheet-overlay { position: fixed; inset: 0; z-index: 100; display: none; }
+  #sheet-overlay.open { display: block; }
+  #sheet-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.32); backdrop-filter: blur(5px); }
+  #sheet-panel { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; background: #fff; border-radius: 22px 22px 0 0; max-height: 92vh; overflow-y: auto; box-shadow: 0 -8px 40px rgba(0,0,0,.12); }
+  #sheet-handle { width: 34px; height: 4px; border-radius: 2px; background: #e5e5e2; margin: 14px auto 0; }
+  #sheet-content { padding: 18px 20px 40px; }
+  .sheet-eyebrow { font-size: 10.5px; color: #b8b6ae; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 2px; }
+  .sheet-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 21px; color: #1a1a18; letter-spacing: -.3px; font-weight: 400; margin-bottom: 20px; }
+
+  /* autocomplete */
+  #autocomplete { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; border: 1.5px solid #ebebea; border-radius: 14px; overflow: hidden; box-shadow: 0 8px 28px rgba(0,0,0,.1); z-index: 10; display: none; }
+  #autocomplete.open { display: block; }
+  .ac-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 15px; background: #fff; border: none; border-bottom: 1px solid #f5f5f2; text-align: left; cursor: pointer; font-family: 'Instrument Sans', sans-serif; font-size: 14px; color: #1a1a18; transition: background .1s; }
+  .ac-item:last-child { border-bottom: none; }
+  .ac-item:hover { background: #f8f8f6; }
+
+  /* preview photo */
+  #photo-wrap { border-radius: 18px; overflow: hidden; height: 230px; background: #f2f2ef; margin-bottom: 15px; position: relative; }
+  #photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .4s; }
+  #photo-pill { position: absolute; bottom: 12px; left: 12px; right: 12px; background: rgba(255,255,255,.88); backdrop-filter: blur(10px); border-radius: 13px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+  #photo-pill-name { font-size: 14px; font-weight: 600; color: #1a1a18; }
+  #photo-pill-latin { font-size: 10.5px; color: #a8a6a0; font-style: italic; }
+
+  /* quiz progress */
+  #quiz-progress { display: flex; gap: 4px; margin-bottom: 22px; }
+  .qp-bar { flex: 1; height: 3px; border-radius: 2px; background: #ebebea; transition: background .25s; }
+  .qp-bar.done { background: #22c55e; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 8px; }
+  .quiz-opt { padding: 14px 17px; text-align: left; background: #f8f8f6; border: 1.5px solid #ebebea; border-radius: 13px; font-size: 14px; color: #1a1a18; cursor: pointer; font-family: 'Instrument Sans', sans-serif; transition: all .13s; }
+  .quiz-opt:hover { background: #f0fdf4; border-color: #86efac; color: #14532d; }
+
+  /* loading dots */
+  .dots { display: inline-flex; gap: 5px; align-items: center; }
+  .dot  { width: 7px; height: 7px; border-radius: 50%; background: #22c55e; display: inline-block; animation: bd 1.1s ease-in-out infinite; }
+  .dot:nth-child(2) { animation-delay: .18s; }
+  .dot:nth-child(3) { animation-delay: .36s; }
+
+  /* empty state */
+  .empty { text-align: center; padding: 56px 0; }
+  .empty-icon { font-size: 52px; margin-bottom: 14px; }
+  .empty-title { font-family: 'Instrument Serif', Georgia, serif; font-size: 19px; color: #1a1a18; font-weight: 400; margin-bottom: 5px; }
+  .empty-sub   { font-size: 13px; color: #a8a6a0; }
+
+  /* API key setup */
+  #apikey-screen { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; padding: 40px 28px; }
+  #apikey-logo { font-family: 'Instrument Serif', Georgia, serif; font-size: 36px; color: #1a1a18; margin-bottom: 6px; }
+  #apikey-logo span { color: #22c55e; }
+  #apikey-tagline { font-size: 12px; color: #b8b6ae; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 36px; }
+  #apikey-card { background: #fff; border-radius: 20px; border: 1px solid #ebebea; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,.06); }
+  #apikey-card h2 { font-family: 'Instrument Serif', Georgia, serif; font-size: 20px; color: #1a1a18; font-weight: 400; margin-bottom: 6px; }
+  #apikey-card p  { font-size: 13px; color: #6c6a64; line-height: 1.6; margin-bottom: 18px; }
+  #apikey-input { width: 100%; padding: 13px 15px; background: #f8f8f6; border: 1.5px solid #ebebea; border-radius: 13px; font-size: 13px; font-family: 'Instrument Sans', sans-serif; color: #1a1a18; outline: none; margin-bottom: 12px; letter-spacing: .5px; }
+  #apikey-input:focus { border-color: #22c55e; box-shadow: 0 0 0 3px #f0fdf4; }
+  #apikey-btn { width: 100%; padding: 14px; background: #1a1a18; border: none; border-radius: 13px; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Instrument Sans', sans-serif; }
+  #apikey-link { display: block; text-align: center; margin-top: 16px; font-size: 12px; color: #22c55e; text-decoration: none; }
+  #apikey-error { font-size: 12px; color: #ef4444; margin-bottom: 10px; display: none; }
+
+  /* animations */
+  @keyframes bd { 0%,100%{transform:translateY(0);opacity:.3} 50%{transform:translateY(-6px);opacity:1} }
+  @keyframes fu { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  .fade-up { animation: fu .3s ease; }
+  button:active { transform: scale(.97); }
+
+  /* label above input */
+  .field-label { font-size: 10.5px; color: #b8b6ae; text-transform: uppercase; letter-spacing: .8px; margin-bottom: 7px; display: block; }
+
+  /* flex util */
+  .flex { display: flex; }
+  .flex-sb { display: flex; justify-content: space-between; align-items: center; }
+  .gap-9 { gap: 9px; }
+  .mt-10 { margin-top: 10px; }
+  .mt-15 { margin-top: 15px; }
+  .mb-14 { margin-bottom: 14px; }
+  .mb-18 { margin-bottom: 18px; }
+  .w100 { width: 100%; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- API KEY SCREEN -->
+  <div id="apikey-screen">
+    <div id="apikey-logo">Garden<span>AI</span></div>
+    <div id="apikey-tagline">Il tuo giardiniere virtuale</div>
+    <div id="apikey-card">
+      <h2>Inserisci la tua chiave API</h2>
+      <p>Per usare l'intelligenza artificiale hai bisogno di una chiave API di Anthropic. È gratuita da creare su <strong>console.anthropic.com</strong></p>
+      <p id="apikey-error">Chiave non valida. Assicurati che inizi con sk-ant-</p>
+      <input id="apikey-input" type="password" placeholder="sk-ant-api03-..." autocomplete="off"/>
+      <button id="apikey-btn" onclick="saveApiKey()">Inizia →</button>
+      <a href="https://console.anthropic.com" target="_blank" id="apikey-link">Ottieni una chiave gratuita ↗</a>
+    </div>
+  </div>
+
+  <!-- MAIN APP (hidden until API key set) -->
+  <div id="main-app" style="display:none">
+
+    <!-- TOP BAR -->
+    <div id="topbar">
+      <div id="logo-row">
+        <div id="logo">
+          <h1>Garden<span>AI</span></h1>
+          <p>Giardiniere virtuale</p>
+        </div>
+        <div id="ai-badge"><span id="ai-dot"></span>AI attiva</div>
+      </div>
+      <div id="banner-wrap"></div>
+      <div id="tabs">
+        <button class="tab-btn active" data-tab="garden" onclick="switchTab('garden',this)">
+          <span class="tab-icon">🏡</span>Giardino
+        </button>
+        <button class="tab-btn" data-tab="add" onclick="openAdd()">
+          <span class="tab-icon">＋</span>Aggiungi
+        </button>
+        <button class="tab-btn" data-tab="diagnose" onclick="switchTab('diagnose',this)">
+          <span class="tab-icon">🔍</span>Diagnosi
+        </button>
+      </div>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content">
+
+      <!-- GARDEN TAB -->
+      <div id="tab-garden">
+        <div class="flex-sb mb-18">
+          <h2 class="sec-title">Le mie piante</h2>
+          <span id="plant-count" style="font-size:12px;color:#b8b6ae;"></span>
+        </div>
+        <div id="garden-list"></div>
+        <div id="garden-empty" class="empty" style="display:none">
+          <div class="empty-icon">🌱</div>
+          <div class="empty-title">Giardino vuoto</div>
+          <div class="empty-sub">Premi ＋ Aggiungi per iniziare</div>
+        </div>
+      </div>
+
+      <!-- DIAGNOSE TAB -->
+      <div id="tab-diagnose" style="display:none">
+        <h2 class="sec-title">Diagnosi AI</h2>
+        <p class="sec-sub">Descrivi i sintomi, Claude li analizza</p>
+        <div class="card" style="padding:18px 19px;margin-bottom:13px;">
+          <div id="diag-chips-wrap" style="display:none;margin-bottom:14px;">
+            <span class="field-label">Pianta (opzionale)</span>
+            <div id="diag-chips" class="chips-wrap"></div>
+          </div>
+          <span class="field-label">Sintomi</span>
+          <textarea id="diag-text" class="inp" rows="4" placeholder="Es: foglie gialle, puntini marroni, avvizzisce…" style="margin-bottom:10px;"></textarea>
+          <button class="btn btn-primary" id="diag-btn" onclick="runDiagnose()">Analizza con AI →</button>
+        </div>
+        <div id="diag-result" style="display:none;"></div>
+      </div>
+
+    </div>
+  </div><!-- /main-app -->
+</div><!-- /app -->
+
+<!-- ADD SHEET -->
+<div id="sheet-overlay">
+  <div id="sheet-backdrop"></div>
+  <div id="sheet-panel">
+    <div id="sheet-handle"></div>
+    <div id="sheet-content"></div>
+  </div>
+</div>
+
+<script>
+// ─── SVG Icons ──────────────────────────────────────────────────────────────
+const SVG = {
+  monstera: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#f0faf4"/><path d="M40 62 C28 50 18 38 20 22 C30 26 36 38 38 54" fill="#4ade80" opacity=".9"/><path d="M40 62 C52 50 62 38 60 22 C50 26 44 38 42 54" fill="#22c55e"/><circle cx="27" cy="34" r="5" fill="#f0faf4" opacity=".7"/><circle cx="53" cy="34" r="5" fill="#f0faf4" opacity=".7"/><ellipse cx="40" cy="26" rx="4" ry="6" fill="#f0faf4" opacity=".6"/><rect x="38" y="60" width="4" height="10" rx="2" fill="#a16207"/></svg>`,
+  succulenta: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#f0fdf4"/><path d="M40 52 C24 44 18 30 22 18 C30 22 36 36 40 50" fill="#4ade80"/><path d="M40 52 C56 44 62 30 58 18 C50 22 44 36 40 50" fill="#22c55e"/><path d="M40 52 C40 36 40 22 40 14" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/><rect x="36" y="57" width="8" height="8" rx="3" fill="#b45309"/></svg>`,
+  orchidea: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#fdf4ff"/><ellipse cx="26" cy="28" rx="9" ry="5" fill="#e879f9" transform="rotate(-35 26 28)"/><ellipse cx="54" cy="28" rx="9" ry="5" fill="#e879f9" transform="rotate(35 54 28)"/><ellipse cx="20" cy="42" rx="9" ry="5" fill="#d946ef" transform="rotate(-55 20 42)"/><ellipse cx="60" cy="42" rx="9" ry="5" fill="#d946ef" transform="rotate(55 60 42)"/><circle cx="40" cy="32" r="7" fill="#f0abfc"/><circle cx="40" cy="32" r="3" fill="#fbbf24"/><rect x="38" y="50" width="4" height="16" rx="2" fill="#16a34a"/></svg>`,
+  aloe: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#f0fdf4"/><path d="M40 58 C26 46 18 28 20 12 C28 16 34 32 38 54" fill="#86efac"/><path d="M40 58 C54 46 62 28 60 12 C52 16 46 32 42 54" fill="#4ade80"/><path d="M40 58 C22 42 14 20 16 6 C25 10 34 28 39 54" fill="#bbf7d0" opacity=".7"/><rect x="37" y="60" width="6" height="7" rx="3" fill="#b45309"/></svg>`,
+  ficus: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#f0fdf4"/><rect x="37" y="40" width="6" height="22" rx="3" fill="#92400e"/><circle cx="40" cy="28" r="16" fill="#22c55e"/><circle cx="26" cy="35" r="10" fill="#4ade80"/><circle cx="54" cy="35" r="10" fill="#4ade80"/><circle cx="40" cy="18" r="11" fill="#86efac"/></svg>`,
+  pothos: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#f0fdf4"/><path d="M40 58 Q26 44 22 24 Q34 28 40 48 Q46 28 58 24 Q54 44 40 58Z" fill="#4ade80"/><path d="M40 58 Q28 46 25 28 Q36 32 40 50" fill="#86efac" opacity=".7"/><rect x="38" y="56" width="4" height="12" rx="2" fill="#92400e"/></svg>`,
+  lavanda: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#faf5ff"/><rect x="38" y="52" width="4" height="16" fill="#65a30d"/><ellipse cx="40" cy="32" rx="5" ry="14" fill="#a855f7"/><ellipse cx="30" cy="36" rx="4" ry="11" fill="#c084fc" transform="rotate(-12 30 36)"/><ellipse cx="50" cy="36" rx="4" ry="11" fill="#c084fc" transform="rotate(12 50 36)"/></svg>`,
+  generic: (s) => `<svg width="${s}" height="${s}" viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="38" fill="#f0fdf4"/><path d="M40 60 C30 48 24 32 28 16 C36 22 40 40 40 58" fill="#4ade80"/><path d="M40 60 C50 48 56 32 52 16 C44 22 40 40 40 58" fill="#22c55e"/><rect x="38" y="58" width="4" height="10" rx="2" fill="#92400e"/></svg>`,
+};
+
+function iconKey(name) {
+  const n = (name || '').toLowerCase();
+  if (n.includes('monstera')) return 'monstera';
+  if (n.includes('aloe')) return 'aloe';
+  if (n.includes('orchid')) return 'orchidea';
+  if (n.includes('lavand')) return 'lavanda';
+  if (n.includes('ficus')) return 'ficus';
+  if (n.includes('pothos') || n.includes('philodendron')) return 'pothos';
+  if (n.includes('cactus') || n.includes('succulen') || n.includes('echeveria') || n.includes('haworthia') || n.includes('sedum') || n.includes('crassula') || n.includes('agave')) return 'succulenta';
+  return 'generic';
+}
+
+function icon(type, size) { return (SVG[type] || SVG.generic)(size); }
+
+// ─── Data ───────────────────────────────────────────────────────────────────
+const PLANT_LIST = [
+  'Monstera deliciosa','Monstera adansonii','Pothos aureo','Philodendron',
+  'Ficus benjamina','Ficus lyrata','Aloe vera','Echeveria','Orchidea Phalaenopsis',
+  'Lavanda','Basilico','Rosmarino','Menta','Calathea','Sansevieria','Zamioculcas',
+  'Dracena','Yucca','Begonia','Geranio','Agave','Cactus','Anthurium',
+  'Spathiphyllum','Dieffenbachia','Palma Areca','Palma Kentia','Edera',
+  'Peperomia','Pilea peperomioides','Hoya','Tradescantia','Haworthia',
+  'Sedum','Crassula','Sempervivum','Aeonium','Oxalis',
+];
+
+const QUIZ = [
+  { id:'location', q:'Dove la tieni?', type:'choice', opts:['Salotto','Camera da letto','Cucina','Bagno','Studio','Terrazza','Giardino','Ingresso'] },
+  { id:'light',    q:'Quante ore di luce riceve al giorno?', type:'choice', opts:['0 ore — ombra totale','1–2 ore','3–5 ore','6+ ore — pieno sole'] },
+  { id:'window',   q:"Com'è la sua posizione rispetto alle finestre?", type:'choice', opts:['Vicino a finestra esposta a sud/ovest','Vicino a finestra esposta a nord/est','Lontana da finestre'] },
+  { id:'age',      q:"Da quanto tempo ce l'hai?", type:'choice', opts:['Meno di 1 mese','1–6 mesi','6–12 mesi','Più di 1 anno'] },
+  { id:'watered',  q:"Quando l'hai annaffiata l'ultima volta?", type:'choice', opts:['Oggi','Ieri','2–3 giorni fa','Circa una settimana fa','Non ricordo / mai'] },
+  { id:'nickname', q:'Vuoi darle un soprannome?', type:'text', placeholder:'Es: La mia verde preferita' },
+];
+
+function daysAgoMap(ans) {
+  if (!ans || ans==='Oggi') return 0;
+  if (ans==='Ieri') return 1;
+  if (ans==='2–3 giorni fa') return 2;
+  if (ans==='Circa una settimana fa') return 7;
+  return 4;
+}
+
+// ─── State ──────────────────────────────────────────────────────────────────
+let API_KEY = localStorage.getItem('gardenai_key') || '';
+let garden = JSON.parse(localStorage.getItem('gardenai_garden') || 'null') || [
+  { id:1, key:'monstera', nickname:'La Monstera', lastWatered: new Date(Date.now()-4*86400000).toISOString(), waterDays:7, waterAmount:'300ml', light:'Luce indiretta', location:'Salotto' },
+  { id:2, key:'orchidea', nickname:'Bella',       lastWatered: new Date(Date.now()-9*86400000).toISOString(), waterDays:10, waterAmount:'150ml', light:'Luce indiretta', location:'Camera' },
+  { id:3, key:'aloe',     nickname:'Aloe medica', lastWatered: new Date(Date.now()-2*86400000).toISOString(), waterDays:14, waterAmount:'120ml', light:'Sole diretto',  location:'Cucina' },
+];
+
+let currentTab = 'garden';
+let sheetStep = null;   // 'search'|'preview'|'quiz'|'saving'
+let selectedPlant = null;
+let quizStep = 0;
+let quizAnswers = {};
+let imgSig = 0;
+let diagSelectedPlant = null;
+
+function saveGarden() { localStorage.setItem('gardenai_garden', JSON.stringify(garden)); }
+
+// ─── API Key ────────────────────────────────────────────────────────────────
+function saveApiKey() {
+  const val = document.getElementById('apikey-input').value.trim();
+  const err = document.getElementById('apikey-error');
+  if (!val.startsWith('sk-ant-') && !val.startsWith('sk-')) {
+    err.style.display = 'block';
+    return;
+  }
+  err.style.display = 'none';
+  API_KEY = val;
+  localStorage.setItem('gardenai_key', val);
+  document.getElementById('apikey-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  renderGarden();
+  updateBanner();
+}
+
+// ─── Claude ─────────────────────────────────────────────────────────────────
+async function claude(system, user) {
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1000, system, messages: [{ role:'user', content: user }] })
+  });
+  const d = await res.json();
+  return d.content?.[0]?.text || '';
+}
+
+async function claudeJSON(system, user) {
+  const raw = await claude(system, user);
+  return JSON.parse(raw.replace(/```json|```/g,'').trim());
+}
+
+// ─── Utils ───────────────────────────────────────────────────────────────────
+function daysUntil(p) {
+  const next = new Date(p.lastWatered);
+  next.setDate(next.getDate() + p.waterDays);
+  return Math.ceil((next - Date.now()) / 86400000);
+}
+function urgColor(d) {
+  if (d <= 0) return '#ef4444';
+  if (d === 1) return '#f97316';
+  if (d <= 3) return '#eab308';
+  return '#22c55e';
+}
+function urgClass(d) {
+  if (d <= 0) return 'urgent-left';
+  if (d === 1) return 'soon-left';
+  if (d <= 3) return 'near-left';
+  return 'ok-left';
+}
+function dots() { return `<span class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></span>`; }
+
+// ─── Banner ──────────────────────────────────────────────────────────────────
+function updateBanner() {
+  const bw = document.getElementById('banner-wrap');
+  const u = garden.filter(p => daysUntil(p) <= 0);
+  const s = garden.filter(p => daysUntil(p) === 1);
+  if (u.length) {
+    bw.innerHTML = `<div id="banner" class="urgent"><span>💧 ${u[0].nickname} ha bisogno di acqua adesso!</span><button onclick="this.parentElement.remove()">×</button></div>`;
+  } else if (s.length) {
+    bw.innerHTML = `<div id="banner" class="soon"><span>⏰ ${s[0].nickname} va annaffiata domani.</span><button onclick="this.parentElement.remove()">×</button></div>`;
+  } else {
+    bw.innerHTML = '';
+  }
+}
+
+// ─── Garden render ───────────────────────────────────────────────────────────
+function renderGarden() {
+  const list = document.getElementById('garden-list');
+  const empty = document.getElementById('garden-empty');
+  const count = document.getElementById('plant-count');
+  const sorted = [...garden].sort((a,b) => daysUntil(a) - daysUntil(b));
+
+  count.textContent = `${garden.length} ${garden.length===1?'pianta':'piante'}`;
+
+  if (!sorted.length) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = sorted.map(p => {
+    const d = daysUntil(p);
+    const c = urgColor(d);
+    const pct = Math.max(0, Math.min(100, (1 - d/p.waterDays)*100));
+    const label = d<=0 ? 'Adesso!' : d===1 ? 'Domani' : `tra ${d}gg`;
+    return `
+    <div class="card ${urgClass(d)}">
+      <div class="card-inner">
+        ${icon(p.key, 52)}
+        <div class="card-info">
+          <div class="card-top">
+            <div>
+              <div class="card-name">${p.nickname}</div>
+              <div class="card-sub">${p.location} · ${p.waterAmount}</div>
+            </div>
+            <button class="btn-remove" onclick="removePlant(${p.id})">×</button>
+          </div>
+          <div class="wbar-row">
+            <span class="wbar-label">💧 ogni ${p.waterDays}gg</span>
+            <span class="wbar-days" style="color:${c}">${label}</span>
+          </div>
+          <div class="wbar-track">
+            <div class="wbar-fill" style="width:${pct}%;background:${c}"></div>
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-water" onclick="waterPlant(${p.id})">💧 Segna come annaffiata</button>
+    </div>`;
+  }).join('');
+
+  // update diag chips too
+  renderDiagChips();
+  updateBanner();
+}
+
+function waterPlant(id) {
+  garden = garden.map(p => p.id===id ? {...p, lastWatered: new Date().toISOString()} : p);
+  saveGarden(); renderGarden();
+}
+function removePlant(id) {
+  garden = garden.filter(p => p.id!==id);
+  saveGarden(); renderGarden();
+}
+
+// ─── Tab switching ────────────────────────────────────────────────────────────
+function switchTab(tab, btn) {
+  currentTab = tab;
+  document.getElementById('tab-garden').style.display   = tab==='garden'   ? 'block' : 'none';
+  document.getElementById('tab-diagnose').style.display = tab==='diagnose' ? 'block' : 'none';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  if (tab==='garden') renderGarden();
+}
+
+// ─── Diagnose ────────────────────────────────────────────────────────────────
+function renderDiagChips() {
+  const wrap = document.getElementById('diag-chips-wrap');
+  const chips = document.getElementById('diag-chips');
+  if (!garden.length) { wrap.style.display='none'; return; }
+  wrap.style.display = 'block';
+  chips.innerHTML = garden.map(p =>
+    `<button class="chip ${diagSelectedPlant?.id===p.id?'active':''}" onclick="toggleDiagPlant(${p.id})">${p.nickname}</button>`
+  ).join('');
+}
+function toggleDiagPlant(id) {
+  diagSelectedPlant = diagSelectedPlant?.id===id ? null : garden.find(p=>p.id===id);
+  renderDiagChips();
+}
+
+async function runDiagnose() {
+  const text = document.getElementById('diag-text').value.trim();
+  if (!text) return;
+  const btn = document.getElementById('diag-btn');
+  btn.innerHTML = dots() + ' Analisi…';
+  btn.disabled = true;
+  document.getElementById('diag-result').style.display = 'none';
+
+  try {
+    const ctx = diagSelectedPlant ? `Pianta: ${diagSelectedPlant.nickname} (${diagSelectedPlant.key}). ` : '';
+    const d = await claudeJSON(
+      `Agronomo esperto. Rispondi SOLO con JSON valido:
+{"problem":"","severity":"bassa|media|alta","cause":"","solution":"","prevention":"","emoji":""}`,
+      ctx + text
+    );
+    const sevColor = d.severity==='alta'?'#ef4444':d.severity==='media'?'#f97316':'#22c55e';
+    const boxes = [
+      {l:'Causa',t:d.cause,bg:'#fffbeb',bc:'#fde68a',tc:'#92400e'},
+      {l:'Soluzione',t:d.solution,bg:'#f0fdf4',bc:'#bbf7d0',tc:'#14532d'},
+      {l:'Prevenzione',t:d.prevention,bg:'#eff6ff',bc:'#bfdbfe',tc:'#1e40af'},
+    ];
+    document.getElementById('diag-result').innerHTML = `
+      <div class="card fade-up" style="padding:18px 19px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:15px">
+          <span style="font-size:38px">${d.emoji}</span>
+          <div>
+            <div class="severity-badge" style="color:${sevColor}">● Gravità ${d.severity}</div>
+            <div style="font-size:16.5px;font-weight:600;color:#1a1a18;margin-top:2px">${d.problem}</div>
+          </div>
+        </div>
+        ${boxes.map(b=>`
+          <div class="diag-box" style="background:${b.bg};border:1px solid ${b.bc}">
+            <div class="diag-box-label" style="color:${b.tc}">${b.l}</div>
+            <div class="diag-box-text">${b.t}</div>
+          </div>`).join('')}
+      </div>`;
+    document.getElementById('diag-result').style.display = 'block';
+  } catch(e) {
+    document.getElementById('diag-result').innerHTML = `<p style="color:#ef4444;font-size:13px;padding:12px 0">Analisi non riuscita. Riprova.</p>`;
+    document.getElementById('diag-result').style.display = 'block';
+  }
+
+  btn.innerHTML = 'Analizza con AI →';
+  btn.disabled = false;
+}
+
+// ─── ADD SHEET ───────────────────────────────────────────────────────────────
+function openAdd() {
+  sheetStep = 'search'; selectedPlant = null; quizStep = 0; quizAnswers = {};
+  document.getElementById('sheet-overlay').classList.add('open');
+  document.getElementById('sheet-backdrop').onclick = () => {
+    if (sheetStep==='search' || sheetStep==='preview') closeSheet();
+  };
+  renderSheet();
+}
+function closeSheet() {
+  document.getElementById('sheet-overlay').classList.remove('open');
+  sheetStep = null;
+}
+
+function renderSheet() {
+  const c = document.getElementById('sheet-content');
+  if (sheetStep==='search')  c.innerHTML = renderSearch();
+  if (sheetStep==='preview') c.innerHTML = renderPreview();
+  if (sheetStep==='quiz')    c.innerHTML = renderQuiz();
+  if (sheetStep==='saving')  c.innerHTML = renderSaving();
+
+  if (sheetStep==='search') {
+    const inp = document.getElementById('search-inp');
+    if (inp) {
+      inp.focus();
+      inp.addEventListener('input', onSearchInput);
+      inp.addEventListener('keydown', e => { if(e.key==='Enter' && inp.value.trim()) pickPlant(inp.value.trim()); });
+    }
+    document.getElementById('search-clear')?.addEventListener('click', () => {
+      document.getElementById('search-inp').value='';
+      document.getElementById('autocomplete').classList.remove('open');
+    });
+  }
+  if (sheetStep==='preview') {
+    const img = document.getElementById('plant-photo');
+    if (img) img.addEventListener('load', () => { img.style.opacity=1; });
+  }
+}
+
+// SEARCH
+function renderSearch() {
+  return `
+    <p class="sheet-eyebrow">Nuova pianta</p>
+    <h3 class="sheet-title">Come si chiama?</h3>
+    <div style="position:relative">
+      <input id="search-inp" class="inp" type="text" placeholder="Cerca: Monstera, Aloe, Orchidea…" style="padding-right:38px" autocomplete="off"/>
+      <button id="search-clear" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#b8b6ae;cursor:pointer;font-size:18px;line-height:1">×</button>
+      <div id="autocomplete"></div>
+    </div>
+    <p id="search-none" style="margin-top:10px;font-size:12px;color:#b8b6ae;display:none">Nessun risultato. Prova un nome diverso.</p>`;
+}
+
+function onSearchInput(e) {
+  const q = e.target.value.trim().toLowerCase();
+  const ac = document.getElementById('autocomplete');
+  const none = document.getElementById('search-none');
+  if (q.length < 2) { ac.classList.remove('open'); none.style.display='none'; return; }
+  const matches = PLANT_LIST.filter(p => p.toLowerCase().includes(q)).slice(0,7);
+  if (!matches.length) { ac.classList.remove('open'); none.style.display='block'; return; }
+  none.style.display='none';
+  ac.innerHTML = matches.map(m =>
+    `<button class="ac-item" onclick="pickPlant('${m.replace(/'/g,"\\'")}')">
+      ${icon(iconKey(m), 34)} <span>${m}</span>
+    </button>`
+  ).join('');
+  ac.classList.add('open');
+}
+
+// PREVIEW
+async function pickPlant(name) {
+  sheetStep = 'preview'; imgSig++;
+  selectedPlant = { name, iconKey: iconKey(name), latinName:'', description:'', waterDays:7, waterAmount:'200ml', light:'Luce indiretta' };
+  renderSheet();
+
+  try {
+    const d = await claudeJSON(
+      `Botanico esperto. Rispondi SOLO con JSON valido (no markdown):
+{"latinName":"","description":"1 frase caratteristica della pianta","waterDays":7,"waterAmount":"200ml","light":"Luce indiretta","iconKey":"monstera|succulenta|orchidea|aloe|ficus|pothos|lavanda|generic"}`,
+      `Pianta: ${name}`
+    );
+    selectedPlant = { ...selectedPlant, ...d, name, iconKey: d.iconKey || iconKey(name) };
+    // update pill info
+    const pn = document.getElementById('pill-name');
+    const pl = document.getElementById('pill-latin');
+    const desc = document.getElementById('plant-desc');
+    if (pn) pn.textContent = name;
+    if (pl && d.latinName) { pl.textContent = d.latinName; pl.style.display='block'; }
+    if (desc && d.description) { desc.textContent = d.description; desc.style.display='block'; }
+    // enable confirm btn
+    const btn = document.getElementById('btn-confirm');
+    if (btn) { btn.disabled=false; btn.style.background='#1a1a18'; btn.style.color='#fff'; btn.style.cursor='pointer'; }
+    // swap pill icon
+    const pi = document.getElementById('pill-icon');
+    if (pi) pi.innerHTML = icon(d.iconKey || iconKey(name), 36);
+  } catch {}
+}
+
+function renderPreview() {
+  const name = selectedPlant?.name || '';
+  const sig = imgSig;
+  const photoUrl = `https://source.unsplash.com/800x600/?${encodeURIComponent(name + ' plant')}&sig=${sig}`;
+  return `
+    <p class="sheet-eyebrow">Conferma</p>
+    <h3 class="sheet-title">È questa la tua pianta?</h3>
+    <div id="photo-wrap">
+      <img id="plant-photo" src="${photoUrl}" alt="${name}" style="opacity:0"/>
+      <div id="photo-pill">
+        <div id="pill-icon">${icon(selectedPlant?.iconKey||'generic', 36)}</div>
+        <div>
+          <div id="pill-name" style="font-size:14px;font-weight:600;color:#1a1a18">${name}</div>
+          <div id="pill-latin" style="font-size:10.5px;color:#a8a6a0;font-style:italic;display:none"></div>
+        </div>
+        ${dots()}
+      </div>
+    </div>
+    <p id="plant-desc" style="display:none;font-size:13px;color:#6c6a64;line-height:1.65;background:#f8f8f6;padding:11px 14px;border-radius:11px;margin-bottom:15px"></p>
+    <button class="btn" onclick="newPhoto()" style="width:100%;padding:10px;background:#f8f8f6;border:1.5px solid #ebebea;border-radius:11px;color:#6c6a64;font-size:12.5px;margin-bottom:10px">🔄 Mostra un'altra foto</button>
+    <div style="display:flex;gap:9px">
+      <button class="btn btn-secondary" onclick="sheetStep='search';renderSheet()">← Indietro</button>
+      <button id="btn-confirm" class="btn" onclick="startQuiz()" disabled style="flex:2;padding:13px;background:#f2f2ef;border:none;border-radius:12px;color:#b8b6ae;font-size:13px;font-weight:600;cursor:default">Sì, è questa →</button>
+    </div>`;
+}
+
+function newPhoto() {
+  imgSig++;
+  const img = document.getElementById('plant-photo');
+  if (img) {
+    img.style.opacity=0;
+    img.src = `https://source.unsplash.com/800x600/?${encodeURIComponent((selectedPlant?.name||'plant') + ' plant')}&sig=${imgSig}`;
+    img.onload = () => img.style.opacity=1;
+  }
+}
+
+// QUIZ
+function startQuiz() { sheetStep='quiz'; quizStep=0; quizAnswers={}; renderSheet(); }
+
+function renderQuiz() {
+  const q = QUIZ[quizStep];
+  const progress = QUIZ.map((_,i) =>
+    `<div class="qp-bar ${i<=quizStep?'done':''}"></div>`
+  ).join('');
+  const body = q.type==='choice'
+    ? `<div class="quiz-opts">${q.opts.map(o=>`<button class="quiz-opt" onclick="quizAnswer('${o.replace(/'/g,"\\'")}')">${o}</button>`).join('')}</div>`
+    : `<input id="nick-inp" class="inp" type="text" placeholder="${q.placeholder}" style="margin-bottom:12px"/>
+       <div style="display:flex;gap:9px">
+         <button class="btn btn-secondary" style="flex:1" onclick="quizAnswer('')">Salta</button>
+         <button class="btn" onclick="quizAnswer(document.getElementById('nick-inp').value)" style="flex:2;padding:13px;background:#1a1a18;border:none;border-radius:12px;color:#fff;font-size:13px;font-weight:600">Avanti →</button>
+       </div>`;
+
+  const back = quizStep>0 ? `<button onclick="quizStep--;renderSheet()" style="margin-top:14px;background:none;border:none;color:#b8b6ae;font-size:12px;cursor:pointer">← Precedente</button>` : '';
+  return `
+    <div id="quiz-progress">${progress}</div>
+    <p class="sheet-eyebrow">Domanda ${quizStep+1} di ${QUIZ.length}</p>
+    <h3 class="sheet-title" style="margin-bottom:22px;line-height:1.35">${q.q}</h3>
+    ${body}${back}`;
+}
+
+function quizAnswer(val) {
+  quizAnswers[QUIZ[quizStep].id] = val;
+  if (quizStep < QUIZ.length-1) { quizStep++; renderSheet(); }
+  else { savePlant(); }
+}
+
+// SAVING
+function renderSaving() {
+  return `
+    <div style="padding:34px 0 50px;text-align:center">
+      <div style="margin-bottom:18px">${dots()}</div>
+      <p style="font-family:'Instrument Serif',Georgia,serif;font-size:19px;color:#1a1a18;margin-bottom:5px">Creo il piano di cura…</p>
+      <p style="font-size:13px;color:#a8a6a0">Claude sta personalizzando i consigli</p>
+    </div>`;
+}
+
+async function savePlant() {
+  sheetStep = 'saving'; renderSheet();
+  const ans = quizAnswers;
+  const ago = daysAgoMap(ans.watered);
+  const lastWatered = new Date(Date.now() - ago*86400000).toISOString();
+  let waterDays = selectedPlant?.waterDays || 7;
+  let waterAmount = selectedPlant?.waterAmount || '200ml';
+  try {
+    const d = await claudeJSON(
+      `Agronomo. Personalizza cura pianta. Rispondi SOLO con JSON valido:
+{"waterDays":7,"waterAmount":"200ml","tip":"consiglio breve"}`,
+      `Pianta: ${selectedPlant?.name}. Luce: ${ans.light}. Posizione: ${ans.location}. Finestra: ${ans.window}. In casa da: ${ans.age}.`
+    );
+    waterDays = d.waterDays || waterDays;
+    waterAmount = d.waterAmount || waterAmount;
+  } catch {}
+
+  garden.push({
+    id: Date.now(),
+    key: selectedPlant?.iconKey || 'generic',
+    nickname: ans.nickname?.trim() || selectedPlant?.name || 'Pianta',
+    lastWatered, waterDays, waterAmount,
+    light: selectedPlant?.light || 'Luce indiretta',
+    location: ans.location || 'Salotto',
+  });
+  saveGarden();
+  closeSheet();
+  switchTab('garden', document.querySelector('[data-tab="garden"]'));
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+if (API_KEY && (API_KEY.startsWith('sk-ant-') || API_KEY.startsWith('sk-'))) {
+  document.getElementById('apikey-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+  renderGarden();
+  updateBanner();
+}
+</script>
+</body>
+</html>
